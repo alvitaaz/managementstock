@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock Items</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+
+        body {
+            background-color: #f8f2e6;
+            font-family: 'Montserrat', sans-serif;
+            color: #4a3c1c;
+            line-height: 1.7;
+        }
+        .header {
+            background: #f1e3c8;
+            padding: 20px 40px;
+            color: #4a3c1c;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .btn-add-item, .btn-add-transaction {
+            background-color: #b18f00;
+            color: white;
+            font-size: 16px;
+            padding: 12px 25px;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        .btn-add-item:hover, .btn-add-transaction:hover {
+            background-color: #a6840f;
+            transform: scale(1.05);
+        }
+        .search-bar {
+            margin-bottom: 20px;
+        }
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+            border: none;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+        .table th {
+            background-color: #b18f00;
+            color: #fff;
+            text-align: center;
+            font-weight: 600;
+            font-size: 18px;
+            padding: 15px 20px;
+            border-bottom: 2px solid #e0c56b;
+        }
+        .table td {
+            background-color: #fff;
+            color: #4a3c1c;
+            font-size: 16px;
+            text-align: center;
+            padding: 18px 24px;
+            border-bottom: 1px solid #e0c56b;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .table tbody tr:hover {
+            background-color: rgba(250, 204, 21, 0.1);
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+        }
+        .table tbody tr:nth-child(odd) {
+            background-color: rgba(250, 204, 21, 0.05);
+        }
+        .table tbody tr:nth-child(even) {
+            background-color: rgba(250, 204, 21, 0.075);
+        }
+        .modal-header {
+            background-color: #b18f00;
+            color: #fff;
+            border-bottom: 2px solid #e0c56b;
+            font-weight: bold;
+        }
+        .modal-footer .btn {
+            background-color: #f1e3c8;
+            color: #4a3c1c;
+            border: none;
+        }
+        .modal-footer .btn:hover {
+            background-color: #e0c56b;
+        }
+        .form-control {
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            border: 1px solid #ccc;
+        }
+        .form-control:focus {
+            border-color: #b18f00;
+            box-shadow: 0 0 5px rgba(177, 143, 0, 0.5);
+        }
+        .pagination {
+            justify-content: center;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #999;
+            pointer-events: none;
+            cursor: default;
+            background-color: #eee;
+        }
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .btn-add-item, .btn-add-transaction {
+                width: 100%;
+                margin-top: 10px;
+            }
+            .table td, .table th {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container py-5">
+    <div class="header">
+        <h3>Stock Items</h3>
+        <div>
+            <button class="btn-add-item" id="btnAddStock" data-bs-toggle="modal" data-bs-target="#modalStock">Add Item</button>
+            <button class="btn-add-transaction ms-2" id="btnAddTransaction" data-bs-toggle="modal" data-bs-target="#modalTransaction">Add Transaction</button>
+        </div>
+    </div>
+
+    <div class="search-bar mt-3">
+        <input type="text" id="searchInput" class="form-control" placeholder="Search Item..." oninput="searchItems()" />
+    </div>
+
+    <div class="table-responsive mt-4">
+        <table class="table table-hover" id="stockTable">
+            <thead>
+            <tr>
+                <th>No.</th>
+                <th>Item Name</th>
+                <th>Price</th>
+                <th>Available Qty</th>
+                <th>Total Value</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody id="stockTableBody"></tbody>
+        </table>
+    </div>
+
+    <nav>
+        <ul class="pagination">
+            <li class="page-item" id="prevPage">
+                <a class="page-link" href="#">Previous</a>
+            </li>
+            <li class="page-item" id="nextPage">
+                <a class="page-link" href="#">Next</a>
+            </li>
+        </ul>
+    </nav>
+
+</div>
+
+<div class="modal fade" id="modalStock" tabindex="-1" aria-labelledby="modalStockLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formStock" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalStockLabel">Add Stock Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="inputItemName" class="form-label">Item Name</label>
+                    <input type="text" class="form-control" id="inputItemName" required maxlength="50" />
+                </div>
+                <div class="mb-3">
+                    <label for="inputItemQty" class="form-label">Initial Quantity</label>
+                    <input type="number" class="form-control" id="inputItemQty" required min="0" />
+                </div>
+                <div class="mb-3">
+                    <label for="inputItemPrice" class="form-label">Price per Unit (Rp)</label>
+                    <input type="number" class="form-control" id="inputItemPrice" required min="0" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalTransaction" tabindex="-1" aria-labelledby="modalTransactionLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formTransaction" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTransactionLabel">Add Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6 style="font-weight: bold;">Transaction Info</h6>
+                
+                <div class="mb-3">
+                    <label for="selectTransactionType" class="form-label">Transaction Type</label>
+                    <select id="selectTransactionType" class="form-select" required>
+                        <option value="" disabled selected>-- Select Type --</option>
+                        <option value="in">In (Add Stock)</option>
+                        <option value="out">Out (Reduce Stock)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="inputTransactionDate" class="form-label">Transaction Date</label>
+                    <input type="date" id="inputTransactionDate" class="form-control" required />
+                </div>
+
+                <h6 style="font-weight: bold;">Item Details</h6>
+                <div class="mb-3">
+                    <label for="selectItem" class="form-label">Item Name</label>
+                    <select id="selectItem" class="form-select" required></select>
+                </div>
+                <div class="mb-3">
+                    <label for="inputTransactionQty" class="form-label">Quantity</label>
+                    <input type="number" id="inputTransactionQty" class="form-control" min="1" required />
+                </div>
+                
+                <div class="mb-3">
+                    <label for="inputTransactionDiscount" class="form-label">Discount (%)</label>
+                    <input type="number" class="form-control" id="inputTransactionDiscount" min="0" max="100" value="0" />
+                </div>
+
+                <h6 style="font-weight: bold;">Invoice & Member</h6>
+                <div class="mb-3">
+                    <label for="inputInvoiceNumber" class="form-label">Invoice Number</label>
+                    <input type="text" id="inputInvoiceNumber" class="form-control" maxlength="20" placeholder="e.g. INV-00123" required />
+                </div>
+                <div class="mb-3">
+                    <label for="inputMemberID" class="form-label">Member ID (optional)</label>
+                    <input type="text" id="inputMemberID" class="form-control" maxlength="20" placeholder="Optional" />
+                </div>
+<div class="mb-3" id="memberTypeDiv" style="display:none;">
+    <label for="selectMemberType" class="form-label">Customer/Member Type</label>
+    <select id="selectMemberType" class="form-select">
+        <option value="" disabled selected>-- Select Member Type --</option>
+        <option value="Starter">Starter</option>
+        <option value="Biz 1">Biz 1</option>
+        <option value="Biz 2">Biz 2</option>
+        <option value="Biz 3">Biz 3</option>
+        <option value="Biz 4">Biz 4</option>
+        <option value="Biz 5">Biz 5</option>
+        <option value="Non-Member">Non-Member</option>
+    </select>
+</div>
+<div class="mb-3">
+    <label for="inputTransactionNotes" class="form-label" style="font-weight: bold;">Transaction Notes (Optional)</label>
+    </div>
+                
+                <div class="mb-3" id="userCustomerDiv" style="display:none;"> 
+                    <label for="inputCustomerName" class="form-label">Customer/Recipient Name</label>
+                    <input type="text" class="form-control" id="inputCustomerName" maxlength="50" placeholder="Name of customer/recipient" />
+                </div>
+                <div class="mb-3">
+                    <label for="inputTransactionNotes" class="form-label">Transaction Notes (Optional)</label>
+                    <input type="text" id="inputTransactionNotes" class="form-control" maxlength="100" placeholder="Example: Purchase from Supplier A / Item return" />
+                </div>
+
+                <div id="transactionError" class="text-danger" style="display:none;">Insufficient stock for an outward transaction.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary">Save Transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+
+    const STOCK_KEY = "stockItems";
+    const TRANSACTIONS_KEY = "transactions";
+
+    // Initial Data Setup
+    if (!localStorage.getItem(STOCK_KEY)) {
+        let initialStockItems = [
+            { id: 1, name: "BIOSAFF", qty: 906, price: 324000, unit: "bottles" },
+            { id: 2, name: "BLACK G COFFE", qty: 998, price: 324000, unit: "boxes" },
+            { id: 3, name: "MR.XXX", qty: 468, price: 7500, unit: "bottles" },
+            { id: 4, name: "VITAWAVE", qty: 87, price: 17496000, unit: "pieces" },
+            { id: 5, name: "CAP PUYA", qty: 21, price: 375000, unit: "pieces" },
+        ];
+        localStorage.setItem(STOCK_KEY, JSON.stringify(initialStockItems));
+    }
+    
+
+
+
+
+    function getStockItems() {
+        return JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+    }
+
+    function setStockItems(items) {
+        localStorage.setItem(STOCK_KEY, JSON.stringify(items));
+    }
+
+
+    function addTransaction(transaction) {
+        let transactions = JSON.parse(localStorage.getItem(TRANSACTIONS_KEY)) || [];
+
+        const existingIds = transactions
+            .map(t => {
+                if (t.id && typeof t.id === 'string' && t.id.startsWith('TRN-')) {
+                    return parseInt(t.id.replace('TRN-', '')) || 0;
+                }
+                return 0; 
+            });
+
+        const maxIdNumber = existingIds.length ? Math.max(...existingIds) : 0;
+        
+
+        const newTransactionIdNumber = maxIdNumber + 1;
+        
+
+        transaction.id = `TRN-${String(newTransactionIdNumber).padStart(5, '0')}`;
+
+        transactions.push(transaction);
+        localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
+    }
+
+
+    let currentPage = 1;
+    const itemsPerPage = 20; 
+    
+
+    function formatRupiah(num) {
+        return new Intl.NumberFormat("id-ID", {
+            style: "currency",
+            currency: "IDR",
+            minimumFractionDigits: 0,
+        }).format(num);
+    }
+
+    function renderTable() {
+        let currentStockItems = getStockItems();
+        const tbody = document.getElementById("stockTableBody");
+        tbody.innerHTML = "";
+
+        const filteredItems = currentStockItems.filter(item => {
+            const search = document.getElementById("searchInput").value.toLowerCase();
+            return item.name.toLowerCase().includes(search);
+        });
+
+        const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        const pageItems = filteredItems.slice(start, end);
+
+        pageItems.forEach((item, index) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${start + index + 1}</td>
+                <td>${item.name}</td>
+                <td>${formatRupiah(item.price)}</td>
+                <td>${item.qty} ${item.unit || 'pcs'}</td>
+                <td>${formatRupiah(item.price * item.qty)}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm me-2" onclick="openEditStock(${item.id})"><i class="bi bi-pencil-fill"></i></button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteStock(${item.id})"><i class="bi bi-trash3-fill"></i></button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById("prevPage").classList.toggle("disabled", currentPage === 1);
+        document.getElementById("nextPage").classList.toggle("disabled", currentPage === totalPages || filteredItems.length === 0);
+    }
+
+
+    function searchItems() {
+        currentPage = 1;
+        renderTable();
+    }
+
+    function changePage(direction) {
+        let currentStockItems = getStockItems();
+        const filteredItems = currentStockItems.filter(item => {
+            const search = document.getElementById("searchInput").value.toLowerCase();
+            return item.name.toLowerCase().includes(search);
+        });
+        const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+
+        if (direction === 'prev' && currentPage > 1) {
+            currentPage--;
+        } else if (direction === 'next' && currentPage < totalPages) {
+            currentPage++;
+        }
+        renderTable();
+    }
+
+    document.getElementById('prevPage').addEventListener('click', function(e) {
+        e.preventDefault();
+        if (!this.classList.contains('disabled')) {
+            changePage('prev');
+        }
+    });
+
+    document.getElementById('nextPage').addEventListener('click', function(e) {
+        e.preventDefault();
+        if (!this.classList.contains('disabled')) {
+            changePage('next');
+        }
+    });
+
+    document.getElementById("btnAddStock").onclick = function() {
+        document.getElementById("formStock").reset();
+        document.getElementById("modalStockLabel").textContent = "Add Stock Item";
+        document.getElementById("formStock").removeAttribute("data-edit-id");
+    };
+
+    window.openEditStock = function(id) {
+        const items = getStockItems();
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+
+        document.getElementById("inputItemName").value = item.name;
+        document.getElementById("inputItemQty").value = item.qty;
+        document.getElementById("inputItemPrice").value = item.price;
+        document.getElementById("modalStockLabel").textContent = "Edit Stock Item";
+
+        document.getElementById("formStock").setAttribute("data-edit-id", id);
+
+        const modal = new bootstrap.Modal(document.getElementById("modalStock"));
+        modal.show();
+    }
+
+    window.deleteStock = function(id) {
+        if (!confirm("Are you sure you want to delete this item? Related transactions will remain.")) return;
+        let items = getStockItems();
+        items = items.filter(item => item.id !== id);
+        setStockItems(items);
+        renderTable();
+    }
+
+    document.getElementById("formStock").onsubmit = function (e) {
+        e.preventDefault();
+        const name = document.getElementById("inputItemName").value.trim();
+        const qty = parseInt(document.getElementById("inputItemQty").value);
+        const price = parseInt(document.getElementById("inputItemPrice").value);
+
+        if (!name || qty < 0 || price < 0 || isNaN(qty) || isNaN(price)) {
+            alert("Please fill in the data correctly.");
+            return;
+        }
+
+        let items = getStockItems();
+        const editId = this.getAttribute("data-edit-id");
+
+        if (editId) {
+            const item = items.find(i => i.id === parseInt(editId));
+            if (item) {
+                item.name = name;
+                item.qty = qty;
+                item.price = price;
+            }
+            // Reset state
+            this.removeAttribute("data-edit-id");
+        } else {
+            const newId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
+            items.push({
+                id: newId,
+                name: name,
+                qty: qty,
+                price: price,
+                unit: "pcs",
+            });
+        }
+        
+        setStockItems(items);
+        this.reset();
+        bootstrap.Modal.getInstance(document.getElementById("modalStock")).hide();
+        renderTable();
+    };
+
+    function loadItemsToSelect() {
+        const items = getStockItems();
+        const select = document.getElementById("selectItem");
+        select.innerHTML = `<option value="" disabled selected>-- Select Item --</option>`;
+        items.forEach(item => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.name + " (Stock: " + item.qty + ") - Price: " + formatRupiah(item.price);
+            select.appendChild(option);
+        });
+    }
+
+    document.getElementById("btnAddTransaction").onclick = function () {
+        document.getElementById("formTransaction").reset();
+        document.getElementById("transactionError").style.display = "none";
+        loadItemsToSelect();
+
+        document.getElementById('userCustomerDiv').style.display = 'none';
+        document.getElementById('inputCustomerName').removeAttribute('required');
+        
+        document.getElementById('memberTypeDiv').style.display = 'none';
+        document.getElementById('selectMemberType').value = ''; 
+
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        const localISOString = new Date(now.getTime() - offset).toISOString();
+        const localISODate = localISOString.slice(0, 10); 
+        document.getElementById("inputTransactionDate").value = localISODate;
+    };
+
+    document.getElementById('selectTransactionType').addEventListener('change', function() {
+        const type = this.value;
+        const customerDiv = document.getElementById('userCustomerDiv');
+        const customerInput = document.getElementById('inputCustomerName');
+        const memberTypeDiv = document.getElementById('memberTypeDiv');
+        const memberTypeSelect = document.getElementById('selectMemberType');
+
+        if (type === 'out') {
+  
+            customerDiv.style.display = 'block';
+            customerInput.setAttribute('required', 'required'); 
+            
+            memberTypeDiv.style.display = 'block';
+            memberTypeSelect.value = 'Non-Member'; 
+            
+        } else {
+
+            customerDiv.style.display = 'none';
+            customerInput.removeAttribute('required'); 
+            customerInput.value = ''; 
+            
+            memberTypeDiv.style.display = 'none';
+            memberTypeSelect.value = ''; 
+        }
+    });
+
+    // Handle form submit TRANSACTION
+    document.getElementById("formTransaction").onsubmit = function (e) {
+        e.preventDefault();
+
+        const itemId = parseInt(document.getElementById("selectItem").value);
+        const type = document.getElementById("selectTransactionType").value;
+        const qty = parseInt(document.getElementById("inputTransactionQty").value);
+
+        const customerName = document.getElementById("inputCustomerName").value.trim();
+
+        const dateInput = document.getElementById("inputTransactionDate").value; 
+        const notes = document.getElementById("inputTransactionNotes").value.trim();
+        
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0'); 
+
+        const date = `${dateInput}T${hours}:${minutes}:${seconds}`; 
+        
+        const discount = parseFloat(document.getElementById("inputTransactionDiscount").value) || 0; 
+        const invoiceNumber = document.getElementById("inputInvoiceNumber").value.trim();
+        const memberID = document.getElementById("inputMemberID").value.trim();
+        const errorDiv = document.getElementById("transactionError");
+
+
+        const memberType = document.getElementById("selectMemberType").value; 
+
+        if (type === 'out') {
+            if (!customerName) {
+                alert("Customer/Recipient Name is required for Outward Transactions.");
+                return;
+            }
+        }
+
+        if (!itemId || !type || !qty || !dateInput || !invoiceNumber || discount < 0 || discount > 100 || isNaN(qty)) {
+            alert("Please fill in all fields correctly.");
+            return;
+        }
+        if (qty <= 0) {
+            alert("Quantity must be greater than 0.");
+            return;
+        }
+
+        let items = getStockItems();
+        const item = items.find(i => i.id === itemId);
+        if (!item) {
+            alert("Item not found.");
+            return;
+        }
+
+        const basePricePerUnit = item.price; 
+        const totalBasePrice = basePricePerUnit * qty;
+        
+        let totalFinalPrice = totalBasePrice; 
+        if (type === 'out') {
+            const discountAmount = totalBasePrice * discount / 100;
+            totalFinalPrice = Math.round(totalBasePrice - discountAmount); 
+        }
+
+        if (type === "out" && qty > item.qty) {
+            errorDiv.style.display = "block";
+            return;
+        } else {
+            errorDiv.style.display = "none";
+        }
+
+        if (type === "in") {
+            item.qty += qty;
+        } else if (type === "out") {
+            item.qty -= qty;
+        }
+        setStockItems(items); 
+
+        const transactionItem = {
+            id: itemId, 
+            name: item.name,
+            qty: qty,
+            price: basePricePerUnit 
+        };
+
+        const transaction = {
+            type: type,
+            date: date, 
+            discount: discount, 
+            totalFinalPrice: totalFinalPrice, 
+            invoiceNumber: invoiceNumber,
+            memberID: memberID || null,
+            notes: notes || null,
+            customerName: type === 'out' ? customerName : null, 
+            
+
+            buyerType: type === 'out' ? memberType : null,
+
+            items: [transactionItem], 
+        };
+        addTransaction(transaction); 
+
+        renderTable();
+        
+        bootstrap.Modal.getInstance(document.getElementById("modalTransaction")).hide();
+        this.reset();
+
+        if (window.parent && window.parent.initDashboard) {
+            window.parent.initDashboard();
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        renderTable();
+    });
+</script>
+</body>
+</html>

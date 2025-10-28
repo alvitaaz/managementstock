@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stok Items</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet" />
+    <!-- Menggunakan Tailwind CSS untuk estetika dan Bootstrap untuk modals/JS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet" />
+    
+    <!-- Konfigurasi Tailwind Kustom untuk integrasi Bootstrap -->
+    <style>
+        :root {
+            --primary-color: #b18f00;
+            --secondary-color: #f1e3c8;
+            --text-color: #4a3c1c;
+            --bg-color: #f8f2e6;
+        }
+
+        /* Shared styles from original CSS, adapted for consistency */
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Montserrat', sans-serif;
+            color: var(--text-color);
+            line-height: 1.7;
+        }
+        .header {
+            background: var(--secondary-color);
+            padding: 20px 40px;
+            color: var(--text-color);
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .btn-custom {
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 16px;
+            padding: 12px 25px;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        .btn-custom:hover {
+            background-color: #a6840f;
+            transform: scale(1.05);
+        }
+        .search-bar {
+            margin-bottom: 20px;
+        }
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+            border: none;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+        .table th {
+            background-color: var(--primary-color);
+            color: #fff;
+            text-align: center;
+            font-weight: 600;
+            font-size: 18px;
+            padding: 15px 20px;
+            border-bottom: 2px solid #e0c56b;
+        }
+        .table td {
+            background-color: #fff;
+            color: var(--text-color);
+            font-size: 16px;
+            text-align: center;
+            padding: 18px 24px;
+            border-bottom: 1px solid #e0c56b;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .table tbody tr:hover {
+            background-color: rgba(250, 204, 21, 0.1);
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+        }
+        .table tbody tr:nth-child(odd) {
+            background-color: rgba(250, 204, 21, 0.05);
+        }
+        .table tbody tr:nth-child(even) {
+            background-color: rgba(250, 204, 21, 0.075);
+        }
+        .modal-header {
+            background-color: var(--primary-color);
+            color: #fff;
+            border-bottom: 2px solid #e0c56b;
+            font-weight: bold;
+        }
+        .modal-footer .btn-secondary {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            border: none;
+        }
+        .modal-footer .btn-secondary:hover {
+            background-color: #e0c56b;
+        }
+        .form-control, .form-select {
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            border: 1px solid #ccc;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 5px rgba(177, 143, 0, 0.5);
+        }
+        .pagination .page-link {
+            color: var(--primary-color);
+            border-color: #f1e3c8;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            background-color: #eee;
+        }
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+                padding: 15px 20px;
+            }
+            .header > div {
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+            }
+            .btn-custom {
+                width: 100%;
+                margin-top: 10px;
+            }
+            .table td, .table th {
+                padding: 10px 5px;
+                font-size: 14px;
+            }
+            .table th:nth-child(5), .table td:nth-child(5) {
+                /* Sembunyikan kolom Total Nilai di layar kecil */
+                display: none; 
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container py-5">
+    <!-- Header -->
+    <div class="header">
+        <h3 class="mb-0">Inventaris Toko (Real-Time)</h3>
+        <div class="mt-3 md:mt-0">
+            <a href="transactionhistory.html" class="btn-custom me-2 btn-transaction-history">
+                <i class="bi bi-clock-history me-1"></i> Riwayat Transaksi
+            </a>
+            <button class="btn-custom btn-add-item" id="btnAddStock" data-bs-toggle="modal" data-bs-target="#modalStock">
+                <i class="bi bi-box-seam me-1"></i> Tambah Item
+            </button>
+            <button class="btn-custom ms-2 btn-add-transaction" id="btnAddTransaction" data-bs-toggle="modal" data-bs-target="#modalTransaction">
+                <i class="bi bi-plus-circle me-1"></i> Tambah Transaksi
+            </button>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-bar mt-4">
+        <input type="text" id="searchInput" class="form-control" placeholder="Cari Item berdasarkan Nama..." oninput="searchItems()" />
+    </div>
+    
+    <!-- Loading Indicator -->
+    <div id="loadingIndicator" class="text-center mt-5" style="display:none;">
+        <div class="spinner-border text-warning" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2 text-primary">Memuat data inventaris...</p>
+    </div>
+
+    <!-- Stock Table -->
+    <div class="table-responsive mt-4">
+        <table class="table table-hover" id="stockTable">
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Nama Item</th>
+                <th>Harga</th>
+                <th>Qty Tersedia</th>
+                <th>Total Nilai</th>
+                <th>Aksi</th>
+            </tr>
+            </thead>
+            <tbody id="stockTableBody">
+                <!-- Data akan diisi oleh JavaScript -->
+            </tbody>
+        </table>
+    </div>
+    <div id="noDataMessage" class="text-center text-muted mt-5" style="display:none;">
+        <i class="bi bi-database-slash" style="font-size: 2rem;"></i>
+        <p class="mt-2">Tidak ada data stok ditemukan. Silakan tambahkan item baru.</p>
+    </div>
+
+    <!-- Pagination -->
+    <nav class="mt-4">
+        <ul class="pagination" id="paginationList">
+            <li class="page-item" id="prevPage">
+                <a class="page-link" href="#" onclick="changePage('prev'); return false;">&laquo; Previous</a>
+            </li>
+            <!-- Page numbers will go here -->
+            <li class="page-item" id="nextPage">
+                <a class="page-link" href="#" onclick="changePage('next'); return false;">Next &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+
+</div>
+
+<!-- Modal Tambah/Edit Item Stok -->
+<div class="modal fade" id="modalStock" tabindex="-1" aria-labelledby="modalStockLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formStock" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalStockLabel">Tambah Item Stok</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="inputItemName" class="form-label">Nama Item</label>
+                    <input type="text" class="form-control" id="inputItemName" required maxlength="50" />
+                </div>
+                <div class="mb-3">
+                    <label for="inputItemQty" class="form-label">Kuantitas Awal</label>
+                    <input type="number" class="form-control" id="inputItemQty" required min="0" />
+                </div>
+                <div class="mb-3">
+                    <label for="inputItemPrice" class="form-label">Harga per Unit (Rp)</label>
+                    <input type="number" class="form-control" id="inputItemPrice" required min="0" />
+                </div>
+                <!-- 🔥 BARU: Satuan unit (pcs/box/dll) -->
+                <div class="mb-3">
+                    <label for="inputItemUnit" class="form-label">Satuan Unit (Contoh: pcs, box, botol)</label>
+                    <input type="text" class="form-control" id="inputItemUnit" required maxlength="10" value="pcs" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                <button type="submit" class="btn btn-primary btn-custom" id="btnSaveStock">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Tambah Transaksi -->
+<div class="modal fade" id="modalTransaction" tabindex="-1" aria-labelledby="modalTransactionLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formTransaction" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTransactionLabel">Tambah Transaksi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Info Transaksi</h6>
+                
+                <div class="mb-3">
+                    <label for="selectTransactionType" class="form-label">Tipe Transaksi</label>
+                    <select id="selectTransactionType" class="form-select" required>
+                        <option value="" disabled selected>-- Pilih Tipe --</option>
+                        <option value="in">Masuk (Tambah Stok)</option>
+                        <option value="out">Keluar (Kurangi Stok)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="inputTransactionDate" class="form-label">Tanggal Transaksi</label>
+                    <input type="date" id="inputTransactionDate" class="form-control" required />
+                </div>
+
+                <h6>Detail Item</h6>
+                <div class="mb-3">
+                    <label for="selectItem" class="form-label">Pilih Item</label>
+                    <select id="selectItem" class="form-select" required></select>
+                </div>
+                <div class="mb-3">
+                    <label for="inputTransactionQty" class="form-label">Kuantitas</label>
+                    <input type="number" id="inputTransactionQty" class="form-control" min="1" required />
+                </div>
+                
+                <!-- Field Khusus Transaksi KELUAR (OUT) -->
+                <div id="outboundFields">
+                    <div class="mb-3" id="packageTypeDiv" style="display:none;"> 
+                        <label for="selectPackageType" class="form-label">Tipe Paket</label>
+                        <select id="selectPackageType" class="form-select">
+                            <option value="" disabled selected>-- Pilih Paket --</option>
+                            <option value="Starter">Starter</option>
+                            <option value="Biz1">Biz1</option>
+                            <option value="Biz2">Biz2</option>
+                            <option value="Biz3">Biz3</option>
+                            <option value="Biz4">Biz4</option>
+                            <option value="Biz5">Biz5</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="inputTransactionDiscount" class="form-label">Diskon (%)</label>
+                        <input type="number" class="form-control" id="inputTransactionDiscount" min="0" max="100" value="0" />
+                    </div>
+
+                    <h6>Invoice & Member</h6>
+                    <div class="mb-3">
+                        <label for="inputInvoiceNumber" class="form-label">Nomor Invoice</label>
+                        <input type="text" id="inputInvoiceNumber" class="form-control" maxlength="20" placeholder="e.g. INV-00123" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="inputMemberID" class="form-label">ID Member (Opsional)</label>
+                        <input type="text" id="inputMemberID" class="form-control" maxlength="20" placeholder="Opsional" />
+                    </div>
+                    
+                    <div class="mb-3"> 
+                        <label for="inputCustomerName" class="form-label">Nama Pelanggan/Penerima</label>
+                        <input type="text" class="form-control" id="inputCustomerName" maxlength="50" placeholder="Nama pemesan/penerima barang" />
+                    </div>
+                </div>
+                <!-- End Field Khusus Transaksi KELUAR (OUT) -->
+
+                <div class="mb-3">
+                    <label for="inputTransactionNotes" class="form-label">Catatan Transaksi (Opsional)</label>
+                    <input type="text" id="inputTransactionNotes" class="form-control" maxlength="100" placeholder="Contoh: Pembelian dari Supplier A / Retur barang" />
+                </div>
+
+                <div id="transactionError" class="text-danger fw-bold" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                <button type="submit" class="btn btn-primary btn-custom">Simpan Transaksi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Kustom (Menggantikan window.confirm) -->
+<div class="modal fade" id="customConfirmModal" tabindex="-1" aria-labelledby="customConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="customConfirmModalLabel">Konfirmasi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="customConfirmMessage">
+                Apakah Anda yakin ingin melanjutkan?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-danger btn-custom" id="customConfirmBtn">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pemberitahuan Kustom (Menggantikan window.alert) -->
+<div class="modal fade" id="customAlertModal" tabindex="-1" aria-labelledby="customAlertModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="customAlertModalLabel">Perhatian</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="customAlertMessage">
+                Terjadi kesalahan.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Firebase Imports -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, query, setDoc, where, getDocs, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Global variables for Firebase access
+    window.db = null;
+    window.auth = null;
+    window.userId = null;
+    window.stockItemsData = []; // State global untuk menampung data stok dari Firestore
+
+    // Global variables for UI/Pagination
+    window.currentPage = 1;
+    const itemsPerPage = 20;
+
+    // --- UTILITY FUNCTIONS ---
+    function formatRupiah(num) {
+        if (typeof num !== 'number' || isNaN(num)) return "Rp0";
+        return new Intl.NumberFormat("id-ID", {
+            style: "currency",
+            currency: "IDR",
+            minimumFractionDigits: 0,
+        }).format(num);
+    }
+    
+    function customAlert(message) {
+        document.getElementById('customAlertMessage').textContent = message;
+        const alertModal = new bootstrap.Modal(document.getElementById("customAlertModal"));
+        alertModal.show();
+    }
+
+    // Custom confirmation dialog
+    function customConfirm(message, callback) {
+        document.getElementById('customConfirmMessage').textContent = message;
+        const confirmModalElement = document.getElementById("customConfirmModal");
+        const confirmModal = new bootstrap.Modal(confirmModalElement);
+        
+        // Hapus listener lama untuk menghindari duplikasi
+        const confirmBtn = document.getElementById('customConfirmBtn');
+        const newConfirmBtn = confirmBtn.cloneNode(true);
+        confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+
+        newConfirmBtn.addEventListener('click', function handler() {
+            confirmModal.hide();
+            callback(true);
+        }, { once: true });
+
+        confirmModal.show();
+    }
+
+    // --- FIREBASE INITIALIZATION AND AUTHENTICATION ---
+    async function initializeFirebase() {
+        try {
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+
+            if (!firebaseConfig || !firebaseConfig.projectId) {
+                console.error("Firebase config is missing or invalid.");
+                return;
+            }
+
+            const app = initializeApp(firebaseConfig);
+            window.db = getFirestore(app);
+            window.auth = getAuth(app);
+            setLogLevel('Debug'); // Enable debug logging for Firestore
+
+            const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+            
+            // Sign in using custom token or anonymously
+            onAuthStateChanged(window.auth, async (user) => {
+                if (user) {
+                    window.userId = user.uid;
+                    console.log("User authenticated. UID:", window.userId);
+                    setupFirestoreListeners();
+                    loadItemsToSelect(); // Panggil setelah auth siap
+                } else {
+                    document.getElementById('loadingIndicator').style.display = 'block';
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(window.auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(window.auth);
+                        console.log("Signed in anonymously.");
+                    }
+                }
+            });
+
+        } catch (error) {
+            console.error("Firebase Initialization Error:", error);
+            customAlert("Gagal menginisialisasi Firebase. Cek console untuk detail.");
+        }
+    }
+
+    // --- FIRESTORE LISTENERS ---
+    function getStockCollectionRef() {
+        if (!window.db || !window.userId) return null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        return collection(window.db, `artifacts/${appId}/users/${window.userId}/stock_items`);
+    }
+
+    function getTransactionCollectionRef() {
+        if (!window.db || !window.userId) return null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        return collection(window.db, `artifacts/${appId}/users/${window.userId}/transactions`);
+    }
+
+
+    function setupFirestoreListeners() {
+        const stockRef = getStockCollectionRef();
+        if (!stockRef) return;
+
+        document.getElementById('loadingIndicator').style.display = 'block';
+
+        onSnapshot(stockRef, (snapshot) => {
+            window.stockItemsData = [];
+            snapshot.forEach((doc) => {
+                // Simpan doc.id sebagai ID untuk operasi edit/delete
+                window.stockItemsData.push({ id: doc.id, ...doc.data() });
+            });
+            console.log("Stock data updated from Firestore:", window.stockItemsData.length);
+            
+            document.getElementById('loadingIndicator').style.display = 'none';
+
+            // Filter/Search logic handles the rendering
+            searchItems(); 
+            loadItemsToSelect();
+        }, (error) => {
+            console.error("Error fetching stock items: ", error);
+            document.getElementById('loadingIndicator').style.display = 'none';
+            customAlert("Gagal memuat data stok secara real-time. Silakan refresh halaman.");
+        });
+    }
+
+    // --- CRUD FUNCTIONS (ASYNC) ---
+
+    // 1. Save (Add/Edit) Stock Item
+    window.saveStockItem = async function(e) {
+        e.preventDefault();
+        const btnSave = document.getElementById("btnSaveStock");
+        btnSave.disabled = true;
+
+        const name = document.getElementById("inputItemName").value.trim();
+        const qty = parseInt(document.getElementById("inputItemQty").value);
+        const price = parseInt(document.getElementById("inputItemPrice").value);
+        const unit = document.getElementById("inputItemUnit").value.trim() || 'pcs';
+
+        if (!name || qty < 0 || price < 0) {
+            customAlert("Mohon isi data Item dengan benar.");
+            btnSave.disabled = false;
+            return;
+        }
+
+        const stockRef = getStockCollectionRef();
+        const editId = e.target.getAttribute("data-edit-id");
+        
+        const itemData = { name, qty, price, unit, updatedAt: new Date().toISOString() };
+
+        try {
+            if (editId) {
+                // EDIT
+                await updateDoc(doc(stockRef, editId), itemData);
+                console.log("Item updated successfully:", editId);
+            } else {
+                // ADD
+                const newItemRef = await addDoc(stockRef, { ...itemData, createdAt: new Date().toISOString() });
+                console.log("New Item added with ID:", newItemRef.id);
+            }
+            
+            e.target.reset();
+            bootstrap.Modal.getInstance(document.getElementById("modalStock")).hide();
+        } catch (error) {
+            console.error("Error saving stock item:", error);
+            customAlert("Gagal menyimpan item. Coba lagi.");
+        } finally {
+            btnSave.disabled = false;
+            e.target.removeAttribute("data-edit-id");
+            document.getElementById("modalStockLabel").textContent = "Tambah Item Stok";
+        }
+    };
+    document.getElementById("formStock").onsubmit = window.saveStockItem;
+    
+    // 2. Delete Stock Item
+    window.deleteStock = function(id, name) {
+        customConfirm(`Yakin ingin menghapus item "${name}"? Ini tidak dapat dibatalkan.`, async (confirmed) => {
+            if (!confirmed) return;
+
+            try {
+                const stockRef = getStockCollectionRef();
+                await deleteDoc(doc(stockRef, id));
+                console.log("Item deleted:", id);
+                customAlert("Item berhasil dihapus.");
+            } catch (error) {
+                console.error("Error deleting stock item:", error);
+                customAlert("Gagal menghapus item. Coba lagi.");
+            }
+        });
+    }
+
+    // 3. Add Transaction
+    window.saveTransaction = async function(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        const itemId = form.querySelector("#selectItem").value;
+        const type = form.querySelector("#selectTransactionType").value;
+        const qty = parseInt(form.querySelector("#inputTransactionQty").value);
+        
+        const errorDiv = document.getElementById("transactionError");
+        errorDiv.style.display = "none";
+        
+        if (!itemId || !type || qty <= 0) {
+            errorDiv.textContent = "Mohon isi Tipe Transaksi, Item, dan Kuantitas yang valid.";
+            errorDiv.style.display = "block";
+            return;
+        }
+
+        const item = window.stockItemsData.find(i => i.id === itemId);
+        if (!item) {
+            customAlert("Item tidak ditemukan. Silakan refresh halaman.");
+            return;
+        }
+
+        const stockRef = getStockCollectionRef();
+        
+        // Cek Stok untuk Transaksi Keluar
+        if (type === "out") {
+            if (qty > item.qty) {
+                errorDiv.textContent = `Stok tidak cukup. Stok tersedia: ${item.qty} ${item.unit}.`;
+                errorDiv.style.display = "block";
+                return;
+            }
+            // Validasi field wajib untuk OUT
+            const customerName = form.querySelector("#inputCustomerName").value.trim();
+            const packageType = form.querySelector("#selectPackageType").value;
+            const invoiceNumber = form.querySelector("#inputInvoiceNumber").value.trim();
+
+            if (!customerName || !packageType || !invoiceNumber) {
+                errorDiv.textContent = "Nama Pelanggan, Tipe Paket, dan Nomor Invoice wajib diisi untuk Transaksi Keluar.";
+                errorDiv.style.display = "block";
+                return;
+            }
+        }
+        
+        // Tentukan Kuantitas Baru dan Nilai Perubahan
+        let newQty = item.qty;
+        if (type === "in") {
+            newQty += qty;
+        } else if (type === "out") {
+            newQty -= qty;
+        }
+
+        // --- Ambil Data Tambahan Transaksi ---
+        const dateInput = form.querySelector("#inputTransactionDate").value; 
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0'); 
+        // Simpan waktu lengkap untuk sorting kronologis
+        const transactionTimestamp = `${dateInput}T${hours}:${minutes}:${seconds}`; 
+        
+        const discount = parseFloat(form.querySelector("#inputTransactionDiscount").value) || 0; 
+        const invoiceNumber = form.querySelector("#inputInvoiceNumber").value.trim();
+        const memberID = form.querySelector("#inputMemberID").value.trim();
+        const notes = form.querySelector("#inputTransactionNotes").value.trim();
+        const customerName = form.querySelector("#inputCustomerName").value.trim();
+        const packageType = type === 'out' ? form.querySelector("#selectPackageType").value : null;
+
+        const basePricePerUnit = item.price; 
+        const totalBasePrice = basePricePerUnit * qty;
+        
+        let totalFinalPrice = totalBasePrice; 
+        if (type === 'out') {
+            const discountAmount = totalBasePrice * discount / 100;
+            totalFinalPrice = Math.round(totalBasePrice - discountAmount); 
+        }
+
+        // Data Transaksi
+        const transaction = {
+            itemId: itemId,
+            itemName: item.name, // Simpan nama item juga untuk history
+            type: type,
+            qty: qty,
+            date: transactionTimestamp, 
+            basePricePerUnit: basePricePerUnit, 
+            discount: discount, 
+            totalFinalPrice: totalFinalPrice, 
+            invoiceNumber: invoiceNumber,
+            memberID: memberID || null,
+            notes: notes || null,
+            customerName: type === 'out' ? customerName : null,
+            packageType: packageType, 
+            createdAt: new Date().toISOString()
+        };
+        
+        try {
+            // 1. Update Stok Item di Firestore
+            await updateDoc(doc(stockRef, itemId), { 
+                qty: newQty, 
+                updatedAt: new Date().toISOString() 
+            });
+            console.log("Stock updated for item:", itemId, "New Qty:", newQty);
+
+            // 2. Tambahkan Transaksi ke Firestore
+            const transactionRef = getTransactionCollectionRef();
+            await addDoc(transactionRef, transaction);
+            console.log("Transaction saved successfully.");
+            
+            // Reset form dan tutup modal
+            bootstrap.Modal.getInstance(document.getElementById("modalTransaction")).hide();
+            form.reset();
+        } catch (error) {
+            console.error("Error processing transaction:", error);
+            customAlert("Gagal memproses transaksi. Coba lagi.");
+        }
+    };
+    document.getElementById("formTransaction").onsubmit = window.saveTransaction;
+
+
+    // --- UI/RENDER LOGIC ---
+
+    // Render Stock Table with pagination (uses window.stockItemsData)
+    window.renderTable = function() {
+        const tbody = document.getElementById("stockTableBody");
+        tbody.innerHTML = "";
+        const paginationList = document.getElementById("paginationList");
+        paginationList.innerHTML = "";
+
+        const search = document.getElementById("searchInput").value.toLowerCase();
+        
+        // Filter data based on search input
+        const filteredItems = window.stockItemsData
+            // Sort by name A-Z before filtering/slicing
+            .sort((a, b) => a.name.localeCompare(b.name)) 
+            .filter(item => item.name && item.name.toLowerCase().includes(search));
+        
+        if (filteredItems.length === 0) {
+            document.getElementById('noDataMessage').style.display = 'block';
+            document.getElementById('stockTable').style.display = 'none';
+            return;
+        }
+
+        document.getElementById('noDataMessage').style.display = 'none';
+        document.getElementById('stockTable').style.display = 'table';
+
+
+        // Hitung total halaman
+        const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+
+        // Pastikan currentPage tidak melebihi totalPages
+        if (window.currentPage > totalPages) {
+            window.currentPage = totalPages > 0 ? totalPages : 1;
+        }
+
+
+        const start = (window.currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        const pageItems = filteredItems.slice(start, end);
+
+        pageItems.forEach((item, index) => {
+            const tr = document.createElement("tr");
+            const totalValue = item.price * (item.qty || 0);
+            tr.innerHTML = `
+                <td>${start + index + 1}</td>
+                <td class="text-start fw-bold">${item.name}</td>
+                <td>${formatRupiah(item.price)}</td>
+                <td class="${(item.qty || 0) <= 50 ? 'text-danger fw-bold' : ''}">${item.qty || 0} ${item.unit || 'pcs'}</td>
+                <td>${formatRupiah(totalValue)}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm me-2" onclick="openEditStock('${item.id}')" title="Edit Item"><i class="bi bi-pencil-fill"></i></button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteStock('${item.id}', '${item.name}')" title="Hapus Item"><i class="bi bi-trash3-fill"></i></button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Render Pagination Controls
+        const createPageItem = (label, pageNum, disabled = false, isActive = false) => {
+            const li = document.createElement('li');
+            li.className = `page-item ${disabled ? 'disabled' : ''} ${isActive ? 'active' : ''}`;
+            const link = document.createElement('a');
+            link.className = 'page-link';
+            link.href = '#';
+            link.textContent = label;
+            if (pageNum) {
+                 link.setAttribute('onclick', `changePage(${pageNum}); return false;`);
+            } else if (label.includes('Previous')) {
+                 link.setAttribute('onclick', `changePage('prev'); return false;`);
+            } else if (label.includes('Next')) {
+                 link.setAttribute('onclick', `changePage('next'); return false;`);
+            }
+            li.appendChild(link);
+            return li;
+        };
+
+        // Add Previous button
+        paginationList.appendChild(createPageItem('« Previous', null, window.currentPage === 1));
+
+        // Add page numbers (showing max 5 pages centered around current page)
+        let startPage = Math.max(1, window.currentPage - 2);
+        let endPage = Math.min(totalPages, window.currentPage + 2);
+
+        if (startPage === 1 && endPage < totalPages) {
+            endPage = Math.min(totalPages, 5); // Show more pages if near start
+        }
+        if (endPage === totalPages && startPage > 1) {
+            startPage = Math.max(1, totalPages - 4); // Show more pages if near end
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            paginationList.appendChild(createPageItem(i, i, false, i === window.currentPage));
+        }
+
+        // Add Next button
+        paginationList.appendChild(createPageItem('Next »', null, window.currentPage === totalPages || filteredItems.length === 0));
+    }
+
+    // Search function - just updates current data view
+    window.searchItems = function() {
+        window.currentPage = 1; // Reset to first page on search
+        renderTable();
+    }
+    
+    // Fungsi untuk Pindah Halaman
+    window.changePage = function(target) {
+        const search = document.getElementById("searchInput").value.toLowerCase();
+        const filteredItems = window.stockItemsData
+            .filter(item => item.name && item.name.toLowerCase().includes(search));
+        const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+
+        if (target === 'prev' && window.currentPage > 1) {
+            window.currentPage--;
+        } else if (target === 'next' && window.currentPage < totalPages) {
+            window.currentPage++;
+        } else if (typeof target === 'number' && target >= 1 && target <= totalPages) {
+            window.currentPage = target;
+        }
+        renderTable();
+    }
+
+    // Open modal to edit stock item
+    window.openEditStock = function(id) {
+        const item = window.stockItemsData.find(i => i.id === id);
+        if (!item) {
+            customAlert("Item tidak ditemukan dalam data.");
+            return;
+        }
+
+        document.getElementById("inputItemName").value = item.name;
+        document.getElementById("inputItemQty").value = item.qty || 0;
+        document.getElementById("inputItemPrice").value = item.price || 0;
+        // 🔥 BARU: Set nilai unit
+        document.getElementById("inputItemUnit").value = item.unit || 'pcs'; 
+        
+        document.getElementById("modalStockLabel").textContent = "Edit Item Stok: " + item.name;
+        document.getElementById("formStock").setAttribute("data-edit-id", id);
+        document.getElementById("inputItemQty").disabled = true; // Kuantitas hanya diubah lewat Transaksi
+        
+        const modal = new bootstrap.Modal(document.getElementById("modalStock"));
+        modal.show();
+    }
+
+    // Reset modal stock on close
+    document.getElementById("modalStock").addEventListener('hidden.bs.modal', function () {
+        document.getElementById("formStock").reset();
+        document.getElementById("formStock").removeAttribute("data-edit-id");
+        document.getElementById("modalStockLabel").textContent = "Tambah Item Stok";
+        document.getElementById("inputItemQty").disabled = false; // Enable kembali untuk Tambah Item baru
+        document.getElementById("btnSaveStock").disabled = false;
+    });
+
+    // Load items into select in transaction modal
+    function loadItemsToSelect() {
+        const select = document.getElementById("selectItem");
+        select.innerHTML = `<option value="" disabled selected>-- Pilih Item --</option>`;
+        
+        if (window.stockItemsData.length === 0) {
+            const option = document.createElement("option");
+            option.value = "";
+            option.disabled = true;
+            option.textContent = "Tidak ada Item tersedia";
+            select.appendChild(option);
+            return;
+        }
+
+        window.stockItemsData
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .forEach(item => {
+                const option = document.createElement("option");
+                option.value = item.id;
+                const unit = item.unit || "pcs"; 
+                option.textContent = `${item.name} (Stok: ${item.qty || 0} ${unit}) - Harga: ${formatRupiah(item.price || 0)}`;
+                select.appendChild(option);
+            });
+    }
+
+    // Set Tanggal terkini secara otomatis (Hanya Tanggal)
+    document.getElementById("btnAddTransaction").onclick = function () {
+        document.getElementById("formTransaction").reset();
+        document.getElementById("transactionError").style.display = "none";
+        loadItemsToSelect();
+
+        // Tampilkan/Sembunyikan field tambahan
+        toggleTransactionOutFields('in'); 
+
+        // Set tanggal hari ini
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        const localISOString = new Date(now.getTime() - offset).toISOString();
+        const localISODate = localISOString.slice(0, 10);
+        document.getElementById("inputTransactionDate").value = localISODate;
+    };
+
+    // Fungsi untuk menampilkan/menyembunyikan field tambahan
+    function toggleTransactionOutFields(type) {
+        const outboundFields = document.getElementById('outboundFields');
+        const customerInput = document.getElementById('inputCustomerName');
+        const packageSelect = document.getElementById('selectPackageType'); 
+        const packageDiv = document.getElementById('packageTypeDiv');
+
+        if (type === 'out') {
+            outboundFields.style.display = 'block';
+            customerInput.setAttribute('required', 'required'); 
+            packageDiv.style.display = 'block'; 
+            packageSelect.setAttribute('required', 'required'); 
+        } else {
+            outboundFields.style.display = 'none';
+            customerInput.removeAttribute('required'); 
+            customerInput.value = ''; 
+            
+            packageDiv.style.display = 'none'; 
+            packageSelect.removeAttribute('required'); 
+            packageSelect.value = ''; 
+        }
+    }
+
+    // Event Listener untuk Tipe Transaksi
+    document.getElementById('selectTransactionType').addEventListener('change', function() {
+        toggleTransactionOutFields(this.value);
+    });
+    
+    // Initializer
+    document.addEventListener('DOMContentLoaded', initializeFirebase);
+
+</script>
+</body>
+</html>

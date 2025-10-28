@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SmartStock - Admin Dashboard</title>
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    />
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css"
+        rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <link rel="stylesheet" href="style.css" /> 
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script> <script>
+    // Konfigurasi Firebase Anda (Ambil dari Firebase Console)
+const firebaseConfig = {
+  apiKey: "AIzaSyD3VYCv2pJBwkVQAv7p08NMHeSDsLEmpqM",
+  authDomain: "stock-management-app-f142a.firebaseapp.com",
+  databaseURL: "https://stock-management-app-f142a-default-rtdb.firebaseio.com",
+  projectId: "stock-management-app-f142a",
+  storageBucket: "stock-management-app-f142a.firebasestorage.app",
+  messagingSenderId: "692143242941",
+  appId: "1:692143242941:web:b3451a4d91468b2831c1d4",
+  measurementId: "G-GBRENEXN1V"
+};
+
+    // Inisialisasi Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    // Pilih Database (Misalnya, Realtime Database)
+    const database = app.database(); 
+    // const db = app.firestore(); // Jika Anda pakai Firestore
+</script>
+<style>
+
+    :root {
+        --primary-color: #4a3c1c; 
+        --secondary-color: #b18f00; 
+        --background-color: #f8f2e6; 
+        --soft-yellow-nav: #fcf7e6; 
+    }
+
+    body {
+        font-family: 'Inter', sans-serif; 
+        background-color: var(--background-color);
+        color: var(--primary-color);
+        margin: 0;
+        padding: 0;
+    }
+    
+
+    #sidebar {
+        width: 250px;
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+        background-color: var(--soft-yellow-nav); 
+        padding-top: 20px;
+        transition: left 0.3s; 
+        z-index: 1000;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05); 
+    }
+    
+    .logo {
+        color: var(--primary-color); 
+        font-size: 1.8rem;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 20px; 
+        padding: 0 20px;
+    }
+    
+    #sidebar a {
+        padding: 10px 20px; 
+        text-decoration: none;
+        font-size: 1rem;
+        color: var(--primary-color); 
+        display: flex;
+        align-items: center;
+        transition: background-color 0.2s, color 0.2s;
+    }
+    #sidebar a .icon {
+        margin-right: 10px;
+        font-size: 1.2rem;
+    }
+    #sidebar a:hover {
+        background-color: rgba(177, 143, 0, 0.2); 
+        color: var(--primary-color); 
+    }
+    #sidebar a.active {
+        background-color: var(--secondary-color); 
+        color: white; 
+        font-weight: 600;
+        border-left: 5px solid var(--primary-color); 
+        padding-left: 15px; 
+    }
+
+    #content {
+        margin-left: 250px;
+        padding: 30px;
+        transition: margin-left 0.3s; 
+        min-height: 100vh;
+    }
+
+    #stats-row {
+        display: flex;
+        flex-wrap: wrap; 
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .card-stats {
+  
+        flex: 1 1 200px; 
+
+        background-color: #ffffff;
+        border-radius: 12px;
+        padding: 20px; 
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s, box-shadow 0.3s;
+        display: flex; 
+        align-items: center; 
+        justify-content: space-between; 
+        gap: 15px;
+        text-align: left; 
+    }
+
+    #charts-row {
+        display: flex;
+        flex-wrap: wrap; 
+        gap: 20px; 
+    }
+
+    .chart-container {
+ 
+        flex: 1 1 450px; 
+
+        background-color: #ffffff;
+        padding: 25px; 
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        position: relative; 
+    }
+
+
+    .chart-container h5 {
+        color: var(--primary-color); 
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+    
+
+    #salesTrendChart, #topSellingChart { 
+
+        max-width: 100%;
+        height: auto;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        border-radius: 10px;
+        padding: 10px; 
+    }
+    
+    #sidebar.sidebar-collapsed { 
+        left: -250px; 
+        box-shadow: none;
+    }
+    #content.sidebar-collapsed { 
+        margin-left: 0; 
+    }
+    #topbar {
+        padding-bottom: 20px;
+        display: flex;
+        align-items: center;
+    }
+    #btnToggleSidebar {
+        cursor: pointer;
+        font-size: 2rem;
+        color: var(--primary-color);
+        transition: color 0.2s;
+        margin-right: 20px;
+    }
+    #btnToggleSidebar:hover {
+        color: var(--secondary-color);
+    }
+    
+    .card-stats:hover {
+        transform: translateY(-5px); 
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    }
+    .card-stats h5 {
+        color: #6c757d;
+        font-size: 0.9rem; 
+        margin-bottom: 3px;
+        font-weight: 500;
+    }
+    .card-stats h3 {
+        font-size: 1.4rem; 
+        font-weight: 700;
+        color: var(--primary-color); 
+        margin-bottom: 0;
+    }
+    .card-icon {
+        font-size: 2.5rem; 
+        color: var(--secondary-color); 
+        flex-shrink: 0; 
+    }
+
+    .status-indicator {
+        display: flex;
+        align-items: center;
+        margin-top: 5px;
+        font-size: 0.85rem;
+    }
+    .status-indicator i {
+        margin-right: 5px;
+    }
+    .growth {
+        color: #38a169; 
+        font-weight: 600;
+    }
+    .decline {
+        color: #e53e3e; 
+        font-weight: 600;
+    }
+
+    .chart-footer {
+        text-align: right;
+        font-size: 0.75rem;
+        color: #999;
+        margin-top: 15px;
+        padding-right: 10px; 
+    }
+
+
+    @media (max-width: 900px) {
+        #sidebar {
+            width: 220px;
+            left: -220px; 
+        }
+        #content {
+            margin-left: 0; 
+            padding: 20px;
+        }
+        #sidebar.sidebar-collapsed {
+            left: 0; 
+        }
+        #content.sidebar-collapsed {
+            margin-left: 220px; 
+        }
+
+        .card-stats, .chart-container {
+            flex-basis: 100%; 
+            margin-bottom: 15px;
+        }
+    }
+</style>
+
+</head>
+<body>
+    <aside id="sidebar" role="navigation" aria-label="Main Sidebar">
+        <div class="logo" tabindex="0">SmartStock</div>
+        <nav>
+            <a href="#" class="active" id="navDashboard">
+                <i class="bi bi-speedometer2 icon" aria-hidden="true"></i><span>Dashboard</span>
+            </a>
+            <a href="stockitems.html" id="navStock">
+                <i class="bi bi-box-seam icon" aria-hidden="true"></i><span>Stock Items</span>
+            </a>
+            <a href="#" id="navTransactionHistory">
+                <i class="bi bi-receipt icon" aria-hidden="true"></i><span>Transaction History</span>
+            </a>
+        </nav>
+    </aside>
+
+    <main id="content" tabindex="-1">
+        <div id="topbar">
+            <div>
+                <i
+                    class="bi bi-list"
+                    id="btnToggleSidebar"
+                    title="Toggle Sidebar"
+                    role="button"
+                    aria-label="Toggle Sidebar"
+                    tabindex="0"
+                ></i>
+            </div>
+        </div>
+
+        <section id="dashboardView">
+            <h2 class="mb-4">Stock and Financial Summary</h2>
+            
+<div class="row g-4 mb-5">
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card-stats" tabindex="0">
+            <i class="bi bi-boxes card-icon"></i>
+            <div>
+                <h5>Total Item Types</h5>
+                <h3 id="totalItems">0</h3>
+                <div class="growth-placeholder status-indicator" style="visibility: hidden;">.</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card-stats" tabindex="0">
+            <i class="bi bi-stack card-icon"></i>
+            <div>
+                <h5>Total Stock Quantity</h5>
+                <h3 id="totalStock">0</h3>
+                <div class="growth-placeholder status-indicator" style="visibility: hidden;">.</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card-stats" tabindex="0">
+            <i class="bi bi-cash-stack card-icon"></i>
+            <div>
+                <h5>Stock Sale Value (Est.)</h5>
+                <h3 id="totalInventoryValue">IDR 0</h3>
+                <div class="growth-placeholder status-indicator" style="visibility: hidden;">.</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card-stats" tabindex="0" id="monthlyRevenueCard">
+            <i class="bi bi-arrow-up-right-square card-icon"></i>
+            <div>
+                <h5>Gross Revenue (This Month)</h5>
+                <h3 id="monthlyRevenue">IDR 0</h3>
+                <div class="growth-placeholder"></div> 
+            </div>
+        </div>
+    </div>
+</div>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="chart-container" style="height: 450px;">
+                        <h5 class="text-center mb-3">Monthly Gross Revenue Trend (Current Year)</h5>
+                        <canvas id="salesTrendChart"></canvas>
+                        <div id="salesChartFooter" class="chart-footer"></div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="chart-container" style="height: 450px;">
+                        <h5 class="text-center mb-3">Sales Quantity by Buyer Type</h5>
+                        <canvas id="topSellingChart"></canvas>
+                        <div id="topSellingChartFooter" class="chart-footer"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="stockView" style="display:none;">
+            <iframe id="stockIframe" src="stockitems.html" width="100%" height="100%" style="border:none; height: 90vh;"></iframe>
+        </section>
+
+        <section id="transactionHistoryView" style="display:none;">
+            <iframe id="transactionHistoryIframe" src="transactionhistory.html" width="100%" height="100%" style="border:none; height: 90vh;"></iframe>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- KONSTANTA LAMA (TIDAK DIPAKAI LAGI TAPI PERLU UNTUK KONTEKS) ---
+    // const STOCK_KEY = "stockItems"; // TIDAK DIPAKAI LAGI
+    // const TRANSACTIONS_KEY = "transactions"; // TIDAK DIPAKAI LAGI
+    
+    // --- KONSTANTA BARU DARI FIREBASE INIT (Pastikan sudah ada di atas) ---
+    // const STOCK_REF = 'stockItems';
+    // const TRANSACTIONS_REF = 'transactions';
+    // const database = ... (instance Firebase Database)
+
+    // Variabel global untuk menyimpan cache data yang diambil dari Firebase
+    let cachedStocks = [];
+    let cachedTransactions = [];
+
+
+    function formatRupiah(num) {
+        return new Intl.NumberFormat("id-ID", {
+            style: "currency",
+            currency: "IDR",
+            minimumFractionDigits: 0,
+        }).format(num);
+    }
+
+    // --- FUNGSI PENGGANTI (MENGAMBIL DARI CACHE GLOBAL) ---
+    function getStockItems() {
+        return cachedStocks;
+    }
+
+    function getTransactions() {
+        return cachedTransactions;
+    }
+    // --------------------------------------------------------
+
+
+    function calculateTransactionValue(tr, key, isQty = false) {
+        // ... (Logika kalkulasi Anda di sini, tidak berubah) ...
+        if (tr.items && Array.isArray(tr.items) && tr.items.length > 0) {
+            if (isQty) {
+                return tr.items.reduce((sum, item) => sum + parseInt(item.qty || 0), 0);
+            } else {
+                return parseFloat(tr.totalFinalPrice || 0);
+            }
+        } 
+        
+        else if (tr.type === 'out' || tr.type === 'in') {
+            if (isQty) {
+                return parseInt(tr.qty || 0);
+            } else {
+                return parseFloat(tr.totalFinalPrice || 0);
+            }
+        }
+        return 0;
+    }
+
+    function updateDashboardMetrics() {
+        const stocks = getStockItems();
+        const transactions = getTransactions();
+        // ... (Semua logika update metrik Anda di sini, tidak berubah) ...
+        const today = new Date();
+        const currentMonth = today.getMonth();
+        const currentYear = today.getFullYear();
+
+        let totalItems = stocks.length;
+        let totalStock = stocks.reduce((sum, item) => sum + parseInt(item.qty || 0), 0);
+
+        let totalInventoryValue = stocks.reduce((sum, item) => sum + (parseInt(item.price || 0) * parseInt(item.qty || 0)), 0);
+    
+        let monthlyRevenue = 0;
+        let lastMonthlyRevenue = 0; 
+        
+        const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+        const lastYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+
+        transactions.forEach(tr => {
+            const trDate = new Date(tr.date);
+            
+            if (tr.type === "out") { 
+
+                const trTotalValue = calculateTransactionValue(tr, 'totalFinalPrice', false); 
+
+
+                if (trDate.getFullYear() === currentYear && trDate.getMonth() === currentMonth) {
+                    monthlyRevenue += trTotalValue;
+                }
+
+                if (trDate.getFullYear() === lastYear && trDate.getMonth() === lastMonth) {
+                    lastMonthlyRevenue += trTotalValue;
+                }
+            }
+        });
+
+        let growthElement = '';
+        
+        if (lastMonthlyRevenue > 0) {
+            const growthRate = ((monthlyRevenue - lastMonthlyRevenue) / lastMonthlyRevenue) * 100;
+            const icon = growthRate >= 0 ? 'bi-arrow-up-right' : 'bi-arrow-down-right';
+            const colorClass = growthRate >= 0 ? 'growth' : 'decline';
+            
+            growthElement = `
+                <div class="status-indicator ${colorClass}">
+                    <i class="bi ${icon}"></i> 
+                    ${Math.abs(growthRate).toFixed(2)}% vs Last Month
+                </div>
+            `;
+        } else if (monthlyRevenue > 0) {
+            growthElement = `<div class="status-indicator growth"><i class="bi bi-arrow-up-right"></i> Initial Data</div>`;
+        } else {
+            growthElement = `<div class="status-indicator"><i class="bi bi-dash"></i> Data Kosong</div>`;
+        }
+
+        document.getElementById('totalItems').textContent = totalItems;
+        document.getElementById('totalStock').textContent = totalStock;
+        document.getElementById('totalInventoryValue').textContent = formatRupiah(totalInventoryValue);
+        
+        document.getElementById('monthlyRevenue').textContent = formatRupiah(monthlyRevenue);
+        document.querySelector('#monthlyRevenueCard .growth-placeholder').innerHTML = growthElement;
+    }
+
+    // --- BAGIAN CHART TIDAK BERUBAH ---
+    let salesTrendChart = null; 
+    let topSellingChart = null; 
+    const CHART_COLORS = [
+        '#4a3c1c', 
+        '#b18f00', 
+        '#f1e3c8' 
+    ];
+
+    const BUYER_TYPE_COLORS = [
+        '#4a3c1c', // Cokelat Tua (Non-Member) 
+        '#b18f00', // Emas (Starter)
+        '#CD853F', // Peru (Biz 1)
+        '#D2B48C', // Tan (Biz 2)
+        '#E6C6A6', // Light Tan (Biz 3)
+        '#FFD700', // Gold (Biz 4)
+        '#DAA520'  // Goldenrod (Biz 5) 
+    ];
+
+    function renderSalesTrendChart(transactions) {
+        // ... (Kode chart Anda, tidak berubah) ...
+        const canvasSales = document.getElementById('salesTrendChart');
+        if (!canvasSales) return; 
+
+        if (salesTrendChart) salesTrendChart.destroy();
+
+        const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const currentYear = new Date().getFullYear();
+        const monthlyRevenueData = new Array(12).fill(0);
+
+        transactions.forEach(tr => {
+            const trDate = new Date(tr.date);
+            if (tr.type === "out" && trDate.getFullYear() === currentYear) {
+                const monthIndex = trDate.getMonth();
+      
+                const trTotalValue = calculateTransactionValue(tr, 'totalFinalPrice', false);
+                monthlyRevenueData[monthIndex] += trTotalValue;
+            }
+        });
+
+        const currentMonthIndex = new Date().getMonth();
+        const accurateLabels = labels.slice(0, currentMonthIndex + 1);
+        const accurateData = monthlyRevenueData.slice(0, currentMonthIndex + 1);
+        
+        const ctx = canvasSales.getContext('2d');
+        const gradientFill = ctx.createLinearGradient(0, 0, 0, 300);
+        gradientFill.addColorStop(0, 'rgba(177, 143, 0, 0.4)'); 
+        gradientFill.addColorStop(1, 'rgba(177, 143, 0, 0)'); 
+
+        salesTrendChart = new Chart(ctx, {
+            type: 'line', 
+            data: {
+                labels: accurateLabels,
+                datasets: [
+                    {
+                        label: `Pendapatan Kotor Tahun ${currentYear}`,
+                        data: accurateData,
+                        borderColor: CHART_COLORS[1], 
+                        backgroundColor: gradientFill, 
+                        tension: 0.4, 
+                        fill: true, 
+                        pointBackgroundColor: CHART_COLORS[0], 
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) { label += ': '; }
+                                if (context.parsed.y !== null) { label += formatRupiah(context.parsed.y); }
+                                return label;
+                            }
+                        }
+                    },
+                    title: { 
+                        display: true, 
+                        text: `Data up to ${accurateLabels[accurateLabels.length - 1]} ${currentYear}`,
+                        color: CHART_COLORS[0],
+                        font: { size: 14 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Gross Revenue (IDR)' },
+                        ticks: {
+                            callback: function(value, index, ticks) {
+                                if (value >= 1000000) return 'IDR ' + (value / 1000000).toFixed(1) + ' Jt';
+                                if (value >= 1000) return 'IDR ' + (value / 1000).toFixed(0) + ' Rb';
+                                return formatRupiah(value);
+                            }
+                        },
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                    },
+                    x: {
+                        title: { display: true, text: 'Month' },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        document.getElementById('salesChartFooter').textContent = `Last Update: ${new Date().toLocaleTimeString()}`;
+    }
+
+
+    function renderTopSellingChart(transactions, stocks) {
+        // ... (Kode chart Anda, tidak berubah) ...
+        const canvasTopSelling = document.getElementById('topSellingChart');
+        if (!canvasTopSelling) return; 
+
+        if (topSellingChart) topSellingChart.destroy();
+
+        const buyerTypes = ["Non-Member", "Starter", "Biz 1", "Biz 2", "Biz 3", "Biz 4", "Biz 5"];
+        const buyerSales = {};
+
+        buyerTypes.forEach(type => {
+            buyerSales[type] = 0;
+        });
+
+        transactions.forEach(tr => {
+            if (tr.type === "out") {
+                const buyerType = (tr.buyerType && buyerTypes.includes(tr.buyerType)) 
+                                    ? tr.buyerType 
+                                    : (tr.memberType && buyerTypes.includes(tr.memberType) ? tr.memberType : "Non-Member"); 
+                
+                const totalQty = calculateTransactionValue(tr, 'qty', true);
+
+                buyerSales[buyerType] += totalQty;
+            }
+        });
+
+        const labels = buyerTypes; 
+        const data = buyerTypes.map(type => buyerSales[type]); 
+        const backgroundColors = BUYER_TYPE_COLORS.slice(0, labels.length); 
+
+        const ctx = canvasTopSelling.getContext('2d'); 
+
+        topSellingChart = new Chart(ctx, {
+            type: 'bar', 
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Kuantitas Total Terjual',
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: CHART_COLORS[0],
+                        borderWidth: 1,
+                        borderRadius: 5, 
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function(context) {
+                                return context[0].label;
+                            },
+                            label: function(context) {
+
+                                return `Total: ${context.parsed.y} unit`; 
+                            }
+                        }
+                    },
+                    title: { 
+                        display: true, 
+                        text: `Sales Quantity by Buyer Type`,
+                        color: CHART_COLORS[0],
+                        font: { size: 14 }
+                    }
+                },
+                scales: {
+
+                    x: {
+                        title: { display: true, text: 'Buyer Type' },
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                    },
+
+                    y: { 
+                        beginAtZero: true,
+                        title: { display: true, text: 'Quantity Sold (Units)' }
+                    }
+                }
+            }
+        });
+        
+        document.getElementById('topSellingChartFooter').textContent = `Last Update: ${new Date().toLocaleTimeString()}`;
+    }
+
+
+    // --- FUNGSI UTAMA FIREBASE LISTENER BARU ---
+
+    // HAPUS SEMUA FUNGSI getStockItems() DAN getTransactions() YANG LAMA (SUDAH DIATAS)
+
+    function initDashboard() {
+        // 1. Ambil referensi Firebase
+        const stockRef = database.ref(STOCK_REF);
+        const transactionsRef = database.ref(TRANSACTIONS_REF);
+
+        // --- Listener Real-time untuk STOK ---
+        stockRef.on('value', (snapshot) => {
+            const stocksObject = snapshot.val(); 
+            
+            // Konversi Objek Firebase menjadi Array
+            cachedStocks = stocksObject 
+                ? Object.keys(stocksObject).map(key => ({ id: key, ...stocksObject[key], firebaseKey: key })) 
+                : [];
+            
+            // Memastikan update metrik dan chart selalu menggunakan data terbaru
+            updateAllUI();
+            console.log("Stok diperbarui dari Firebase:", cachedStocks);
+        }, (error) => {
+            console.error("Gagal membaca data stok dari Firebase:", error);
+        });
+
+
+        // --- Listener Real-time untuk TRANSAKSI ---
+        transactionsRef.on('value', (snapshot) => {
+            const transactionsObject = snapshot.val();
+            
+            // Konversi Objek Firebase menjadi Array
+            cachedTransactions = transactionsObject 
+                ? Object.keys(transactionsObject).map(key => ({ id: key, ...transactionsObject[key], firebaseKey: key }))
+                : [];
+
+            // Memastikan update metrik dan chart selalu menggunakan data terbaru
+            updateAllUI();
+            console.log("Transaksi diperbarui dari Firebase:", cachedTransactions);
+        }, (error) => {
+            console.error("Gagal membaca data transaksi dari Firebase:", error);
+        });
+    }
+
+    function updateAllUI() {
+        // Fungsi ini dipanggil setiap kali salah satu listener Firebase menerima data baru
+        updateDashboardMetrics(); // Tidak perlu parameter karena memanggil getStockItems()/getTransactions()
+        renderSalesTrendChart(cachedTransactions); 
+        renderTopSellingChart(cachedTransactions, cachedStocks);
+    }
+
+    document.addEventListener('DOMContentLoaded', initDashboard);
+
+    // --- LOGIKA NAVIGASI (Perbaikan Navigasi Dashboard) ---
+    const btnToggleSidebar = document.getElementById("btnToggleSidebar");
+    const sidebar = document.getElementById("sidebar");
+    const content = document.getElementById("content");
+
+    if (btnToggleSidebar) {
+        btnToggleSidebar.addEventListener("click", () => {
+            sidebar.classList.toggle("sidebar-collapsed"); 
+            content.classList.toggle("sidebar-collapsed");
+        });
+    }
+
+    const navDashboard = document.getElementById("navDashboard");
+    const navStock = document.getElementById("navStock");
+    const navTransactionHistory = document.getElementById("navTransactionHistory");
+    const dashboardView = document.getElementById("dashboardView");
+    const stockView = document.getElementById("stockView");
+    const transactionHistoryView = document.getElementById("transactionHistoryView");
+    const stockIframe = document.getElementById("stockIframe");
+    const transactionHistoryIframe = document.getElementById("transactionHistoryIframe");
+
+    function showView(view) {
+        const allNavs = [navDashboard, navStock, navTransactionHistory];
+        const allViews = [dashboardView, stockView, transactionHistoryView];
+
+        allViews.forEach(v => v.style.display = 'none');
+        allNavs.forEach(n => n.classList.remove('active'));
+
+        if (view === "dashboard") {
+            dashboardView.style.display = "block";
+            navDashboard.classList.add("active");
+            updateAllUI(); // Memastikan dashboard di-refresh saat kembali
+        } else if (view === "stock") {
+            stockView.style.display = "block";
+            navStock.classList.add("active");
+
+            // Hanya load iframe jika belum pernah atau jika perlu di-refresh
+            if (stockIframe.src === "" || stockIframe.src.indexOf("stockitems.html") === -1) {
+                stockIframe.src = "stockitems.html"; 
+            }
+        } else if (view === "transactionHistory") {
+            transactionHistoryView.style.display = "block";
+            navTransactionHistory.classList.add("active");
+
+            // Hanya load iframe jika belum pernah atau jika perlu di-refresh
+            if (transactionHistoryIframe.src === "" || transactionHistoryIframe.src.indexOf("transactionhistory.html") === -1) {
+                transactionHistoryIframe.src = "transactionhistory.html"; 
+            }
+        }
+    }
+
+    navDashboard.addEventListener("click", (e) => {
+        e.preventDefault();
+        showView("dashboard");
+        // Hapus initDashboard() yang duplikat di sini
+    });
+
+    navStock.addEventListener("click", (e) => {
+        e.preventDefault();
+        showView("stock");
+    });
+
+    navTransactionHistory.addEventListener("click", (e) => {
+        e.preventDefault();
+        showView("transactionHistory");
+    });
+
+    // Panggil showView untuk tampilan awal
+    document.addEventListener('DOMContentLoaded', () => {
+        showView("dashboard"); // Tampilkan dashboard saat pertama kali load
+    });
+</script>
+
+</body>
+</html>
